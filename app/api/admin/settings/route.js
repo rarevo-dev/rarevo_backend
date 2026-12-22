@@ -24,7 +24,7 @@ export const GET = route(async ({ req }) => {
 
 export const PUT = route(async ({ req }) => {
   await requirePermission(req, 'settings.manage');
-  const b = await readJson(req);
+  const b = await readJson(req, 10e3);
   const en = b && b.payments && b.payments.enabled;
   if (!Array.isArray(en)) throw new HttpError(400, 'Send payments.enabled as a list');
   const clean = PAYMENTS.filter(m => en.includes(m));

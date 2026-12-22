@@ -10,10 +10,6 @@ import * as auth from '../lib/auth.js';
 import cfg from '../lib/config.js';
 
 try {
-  if (!cfg.ADMIN_EMAIL || !cfg.ADMIN_PASSWORD) {
-    throw new Error('ADMIN_EMAIL or ADMIN_PASSWORD is missing in the environment.');
-  }
-
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -25,6 +21,13 @@ try {
       await client.query('COMMIT');
       console.log('An admin already exists. No account was created or changed.');
     } else {
+      // Checked only when an account is about to be created, so servers that already have an admin start as before.
+      if (!cfg.ADMIN_EMAIL || !cfg.ADMIN_PASSWORD) {
+        throw new Error('ADMIN_EMAIL or ADMIN_PASSWORD is missing in the environment.');
+      }
+      if (cfg.ADMIN_PASSWORD.length < 8 || cfg.ADMIN_PASSWORD === cfg.DEFAULT_PW) {
+        throw new Error('ADMIN_PASSWORD must be at least 8 characters and must not be the old default password.');
+      }
       await client.query(
         `INSERT INTO admins (id, name, email, password, must_change, role, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
